@@ -4,7 +4,7 @@ using namespace std;
 struct SagmentTree {
 
     typedef struct node {
-        long long left, right, sum;
+        long long left, right, sum, add;
     } node;
 
     node *tree = nullptr;
@@ -30,12 +30,14 @@ struct SagmentTree {
         tree = nullptr;
     }
 
-    long long querySum(int left, int right, int p = 1) {
+    long long querySum(long long left, long long right, int p = 1) {
         long long total = 0;
         if (left <= tree[p].left && tree[p].right <= right) {
             return tree[p].sum;
         }
+
         int mid = (tree[p].left + tree[p].right) >> 1;
+        pass(p);
         if (left <= mid) {
             total += querySum(left, right, Lson(p));
         }
@@ -46,16 +48,35 @@ struct SagmentTree {
         return total;
     }
 
-    void modify(int idx, long long dest, int p = 1) {
+    void modify(long long idx, long long add, int p = 1) {
         if (tree[p].left == idx && tree[p].right == idx) {
-            tree[p].sum = dest;
+            tree[p].sum += add;
             return;
         }
+
         int mid = (tree[p].left + tree[p].right) >> 1;
+        pass(p);
         if (idx <= mid) {
-            modify(idx, dest, Lson(p));
+            modify(idx, add, Lson(p));
         } else {
-            modify(idx, dest, Rson(p));
+            modify(idx, add, Rson(p));
+        }
+        join(p);
+    }
+
+    void modify(long long left, long long right, long long add, int p = 1) {
+        if (left <= tree[p].left && tree[p].right <= right) {
+            signal(p, add);
+            return;
+        }
+
+        int mid = (tree[p].left + tree[p].right) >> 1;
+        pass(p);
+        if (left <= mid) {
+            modify(left, right, add, Lson(p));
+        }
+        if (mid + 1 <= right) {
+            modify(left, right, add, Rson(p));
         }
         join(p);
     }
@@ -78,8 +99,19 @@ struct SagmentTree {
 
   private:
     void join(int p) { tree[p].sum = tree[Lson(p)].sum + tree[Rson(p)].sum; }
+    void pass(int p) {
+        if (tree[p].add) {
+            signal(Lson(p), tree[p].add);
+            signal(Rson(p), tree[p].add);
+            tree[p].add = 0;
+        }
+    }
     int Lson(int p) { return p << 1; }
     int Rson(int p) { return p << 1 | 1; }
+    void signal(int p, long long add) {
+        tree[p].sum += (tree[p].right - tree[p].left + 1) * add;
+        tree[p].add += add;
+    }
 };
 
 const int N = 5e5 + 10;
